@@ -1,0 +1,39 @@
+{
+  "title": "填写研究主题",
+  "criterion": "填写一句话纳入标准：输入是什么，论文必须明确产出什么，哪些情况不算",
+  "database": "Web of Science 核心合集",
+  "search_date": "",
+  "limits": "",
+  "seeds": [],
+  "queries": [
+    {"id": "Q1", "name": "核心检索", "query": "TS=(...)", "hits": null, "file": "", "note": ""}
+  ],
+  "cas_csv": "",
+  "warning_issn": [],
+  "journal_alias": {},
+  "facet_names": {
+    "focus": {"en": "Research Focus", "zh": "研究关注点"},
+    "contribution": {"en": "Contribution", "zh": "贡献类型"},
+    "research": {"en": "Research", "zh": "研究类型"}
+  },
+  "focus": [
+    {"key": "A", "en": "Example Focus", "zh": "示例关注点", "def": "从已纳入论文归纳，替换这一行"}
+  ],
+  "contribution": [
+    {"key": "X", "en": "Metric / Dataset", "zh": "度量与数据集", "def": "提出评价指标、基准，或把自建数据集列为贡献。原方案只有 Metric"},
+    {"key": "T", "en": "Tool", "zh": "工具", "def": "做成可用的软件或系统"},
+    {"key": "M", "en": "Model", "zh": "模型", "def": "提出新的网络结构、信息表示或概念模型"},
+    {"key": "H", "en": "Method", "zh": "方法", "def": "说明怎样完成任务的算法或流水线"},
+    {"key": "P", "en": "Process", "zh": "流程", "def": "以工作流或分步方法论为主要贡献"}
+  ],
+  "research": [
+    {"key": "E", "en": "Evaluation Research", "zh": "实践评价研究", "def": "在真实工程或实际使用中评价。用真实数据离线测准确率不算"},
+    {"key": "V", "en": "Validation Research", "zh": "验证研究", "def": "有实验或数据集评测，未见投入实际使用"},
+    {"key": "S", "en": "Solution Proposal", "zh": "方案提出", "def": "提出新方案，没有实证评测"},
+    {"key": "P", "en": "Philosophical Paper", "zh": "观念与框架", "def": "提出分类体系或概念框架"},
+    {"key": "X", "en": "Experience Report", "zh": "经验报告", "def": "作者自己的实践经验"},
+    {"key": "O", "en": "Opinion Paper", "zh": "观点文章", "def": "作者观点"}
+  ],
+  "coding_note": "依据题名和摘要，单人标注，未经第二人复核",
+  "papers": {}
+}
