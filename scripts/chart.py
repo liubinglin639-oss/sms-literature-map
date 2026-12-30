@@ -27,9 +27,19 @@ def bub(x, y, n, k, sh):
     return o + (text(x, y + fs * .355, str(n), fs) if r >= 5 * len(str(n)) + 3 else ''), r, r >= 5 * len(str(n)) + 3
 pc = lambda n, N: f'{100 * n / N:.2f}%' if n else '0%'
 
+def gap(P, a, b, k, NA, NB):
+    """列距。百分比写在气泡右下角，列距要保证它不压到右边的气泡。"""
+    dx = 112
+    for cs, t, S in ((P['contribution'], a, NA), (P['research'], b, NB)):
+        for f in P['focus']:
+            for c, d in zip(cs, cs[1:]):
+                n, m = t[f['key'], c['key']], t[f['key'], d['key']]
+                if n and m:
+                    r, q = k * math.sqrt(n), k * math.sqrt(m); h = max(0, r * .72 + 2); dx = max(dx, r * .62 + 5 + 7.4 * len(pc(n, S)) + math.sqrt(max(0, q * q - h * h)) + 6)
+    return math.ceil(dx)
 def draw_A(P, zh):   # 版式出自 Petersen 等 2008 的图 3：虚线网格、中央共用纵轴、篇数加百分比
     F, C, T = P['focus'], P['contribution'], P['research']; a, b, _ = count(P); NA, NB = sum(a.values()), sum(b.values()); N = P['facet_names']
-    k = min(14, 55.5 / math.sqrt(max([1, *a.values(), *b.values()]))); dx = 112; fl = [wrap(f['en'], 22) + ([f['zh']] if zh else []) for f in F]
+    k = min(14, 55.5 / math.sqrt(max([1, *a.values(), *b.values()]))); dx = gap(P, a, b, k, NA, NB); fl = [wrap(f['en'], 22) + ([f['zh']] if zh else []) for f in F]
     dy = max(112, 40 + 17.4 * max(map(len, fl)) + 22); Ls = [190 + i * dx for i in range(len(C))]; ax = Ls[-1] + 190; Rs = [ax + 190 + i * dx for i in range(len(T))]; Y = [122 + i * dy for i in range(len(F))]
     cl = lambda c: wrap(c['en'], 13) + ([c['zh']] if zh else []); m = max(len(cl(c)) for c in C + T); base = Y[-1] + 104; W = Rs[-1] + 190; H = base + 62 + 17.4 * m + 20; o = lab = ''
     for x in Ls + Rs: o += line(x, 76, x, base, d='11 6')
@@ -50,7 +60,8 @@ def draw_A(P, zh):   # 版式出自 Petersen 等 2008 的图 3：虚线网格、
     return svg(W, H, o + lab), W, H
 
 def draw_B(P, zh):   # 版式出自 Engström 和 Runeson 2011 的图 2：灰实线网格、顶部标题、斜排横轴、只标篇数
-    F, C, T = P['focus'], P['contribution'], P['research']; a, b, _ = count(P); N = P['facet_names']; k = min(14, 55.5 / math.sqrt(max([1, *a.values(), *b.values()]))); dx = 92; G = '#a9a9a9'
+    F, C, T = P['focus'], P['contribution'], P['research']; a, b, _ = count(P); N = P['facet_names']; k = min(14, 55.5 / math.sqrt(max([1, *a.values(), *b.values()]))); G = '#a9a9a9'
+    dx = math.ceil(max([92] + [k * (math.sqrt(t[f['key'], c['key']]) + math.sqrt(t[f['key'], e['key']])) + 10 for cs, t in ((C, a), (T, b)) for f in F for c, e in zip(cs, cs[1:])]))   # 相邻气泡不相碰
     fl = [wrap(f['en'], 22) for f in F]
     wd = lambda c: len(c['en']) * 8.6 + (len(c['zh']) * 17 + 5 if zh else 0)   # 斜排标签的估算长度
     x0 = max([84] + [wd(c) * .53 + 12 - i * dx for i, c in enumerate(C)]); Ls = [x0 + i * dx for i in range(len(C))]; ax = Ls[-1] + 178; Rs = [ax + 178 + i * dx for i in range(len(T))]; dy = 112; Y = [138 + i * dy for i in range(len(F))]; base = Y[-1] + 78

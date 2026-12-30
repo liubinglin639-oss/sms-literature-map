@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.DS_Store
+
+# 自己的项目数据不要传上来
+原始导出/
+project.json
+*.xls
+*.xlsx
