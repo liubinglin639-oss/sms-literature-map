@@ -1,39 +1,50 @@
-# 检索式怎么写
+# 概念词表和检索式
 
-## 结构
+## 填 concepts
 
-```text
-TS=((对象词) NEAR/10 (动作词)) AND TS=(结果词) NOT TS=(排除词)
+```json
+"concepts": {
+  "objects": {
+    "电力": ["wiring diagram*", "electrical drawing*", "substation drawing*"],
+    "电子电路": ["circuit diagram*", "circuit schematic*", "hand-drawn circuit*"],
+    "流程工业": ["piping and instrument*", "P&ID*", "process flow diagram*"]
+  },
+  "actions": ["recogni*", "digitiz*", "digitis*", "extract*", "pars*", "reconstruct*"],
+  "results": ["topolog*", "connectivity", "netlist*", "graph structure*"],
+  "methods": ["deep learning", "graph*", "OCR", "rule-based"],
+  "exclude": ["neuron*", "protein*"]
+}
 ```
 
-| 部分 | 写什么 | 例子（图纸拓扑恢复） |
+| 部分 | 写什么 |
+|---|---|
+| objects | 研究处理的东西，**按行业分组**，同一问题在每个行业的叫法都列上。用户只提一个行业时，也主动补上做同类问题的相邻行业 |
+| actions | 对它做什么 |
+| results | 产出什么，这是判断贴不贴题的关键 |
+| methods | 常用方法，用来捞那些没写结果词的论文 |
+| exclude | 只排掉实际造成噪声的学科，先搜一次再加 |
+
+- 不用加引号，脚本会加。词尾用 `*`，前面至少留 3 个字母。
+- 英美拼写都写，例如 `digitiz*` 和 `digitis*`。
+- 每个行业 4 至 12 个对象词。动作词把最重要的放前面，IEEE 只能用前几个。
+
+## plan 会生成什么
+
+| 组 | 逻辑 | 用途 |
 |---|---|---|
-| 对象词 | 研究处理的东西，列全行业内的不同叫法 | "circuit diagram*"、"wiring diagram*"、"piping and instrument*" |
-| 动作词 | 对它做什么 | digitiz*、recogni*、reconstruct*、vectoriz* |
-| 结果词 | 产出什么 | topolog*、connectivity、netlist*、"graph structure*" |
-| 排除词 | 只排掉实际造成噪声的学科 | neuron*、protein* |
+| 行业 × N | 对象 NEAR/10 动作 | 每个行业单独一组，能看出哪个行业论文多 |
+| 严格 | 对象 NEAR/10 动作，且有结果词 | 最贴题，但会漏 |
+| 放宽 | 对象 NEAR/15 动作，且有方法词 | 捞没写结果词的论文 |
+| 结果词 | 对象 NEAR/10 结果，不限动作 | 捞用了少见动作词的论文 |
+| 题名补检 | 题名里有对象和动作或结果 | 核对 |
+| 综述 | 综述类文献 | 找已有综述，也用来做引文追溯 |
 
-## 至少三组
+OpenAlex 没有跨词组的邻近检索，改为"同时出现在题名或摘要"，噪声更大，所以不生成放宽和结果词两组。IEEE Xplore 每条最多 25 个词、10 个通配符，脚本会自动拆成多条短的。
 
-1. **严格组**：对象、动作、结果都要求。最贴题，但会漏掉不用结果词的论文。
-2. **放宽组**：去掉结果词的硬性要求，改用方法词（"deep learning"、graph*、OCR），NEAR 放宽到 15。
-3. **换用语组**：相邻行业对同一问题的叫法。只按一个行业的用语搜，会整片漏掉其他行业。
-
-需要时再加题名补检（TI=）和综述组（DT=(Review)）。
-
-做图纸拓扑这个题目时，严格组之后补放宽组和引文追溯，纳入论文从 45 篇增加到 61 篇，所以不要只搜一组就停。
-
-## 写法
-
-- 短语加引号，词尾用 `*`：`"circuit diagram*"`。
-- 英美拼写都写：`digitiz* OR digitis*`。连字符和空格两种写法都写。
-- NEAR 两侧各用括号括起来，括号里只用 OR，不要放 AND。
-- 括号要配对，贴进 WoS 前数一遍。
-- 集合号（`#1 OR #2`）单独写一条，不和 TS= 混写。
-- 排除词谨慎用，先搜一次看噪声来自哪里再加。
+拿图纸拓扑这个题目检验过：用已有的 669 条记录在本地模拟，WoS 的十组能找回 61 篇纳入论文里的 56 篇。这个词表是知道答案后写的，新题目会低一些，所以种子检验和引文追溯不能省。
 
 ## 检验
 
 - 种子论文要能搜回来。搜不回来先查该刊是否在库里，再看它的题名和摘要用了什么词。
 - 前 50 条里几乎没有贴题的，说明太宽；命中不到 20 条且种子有漏，说明太窄。
-- 每改一次都记成新的一组，不覆盖已经跑过的检索式。
+- 不改动已经跑过的检索式，新词用新的一组。
