@@ -207,7 +207,7 @@ WoS、IEEE Xplore 和 Scopus 要在你登录过的浏览器里搜。三种办法
 TS=(("wiring diagram*" OR "electrical drawing*" OR "circuit diagram*" OR "circuit schematic*") NEAR/10 (recogni* OR digitiz* OR digitis*)) AND TS=(topolog* OR netlist*) NOT TS=(neuron*)
 ```
 
-OpenAlex 没有对应的邻近检索，改成"同时出现在题名或摘要"，并省去放宽和结果词两组。IEEE Xplore 每条最多 25 个词、10 个通配符，会自动拆成多条短的。
+OpenAlex 没有对应的邻近检索，改成"同时出现在题名或摘要"，行业组都要求有结果词，省去严格、放宽和结果词三组。只有一个行业时，对象词会自动拆成几组。IEEE Xplore 每条最多 25 个词、10 个通配符，会自动拆成多条短的。
 
 你已经有检索式的话，也可以直接加进去一起用。
 
@@ -333,7 +333,7 @@ python scripts/sms.py build 我的项目 --style A,B
 - 检索式不能保证搜全。用种子论文检验，再做引文追溯。
 - 图上的空格只说明"这批检索结果里没有"，不等于研究空白。
 - 分区和预警数据是转载的，只用于初筛。投稿、结题和评奖以学校图书馆和官方查询为准。
-- 目前的测试情况：合并、去重、筛选、计数和出图用一个真实项目完整验证过；OpenAlex 的检索语法在真实接口上试过，自动下载只做过模拟测试；在 Kimi Code、ZCode 和 OpenCode 里还没有实际跑过。遇到问题欢迎提 Issue。
+- 目前的测试情况：合并、去重、筛选、计数和出图用一个真实项目完整验证过；在 ZCode（Windows）里用 OpenAlex 从写检索式到出图跑通过一个小题目，每组只取 20 条；用密钥翻页取更多条只做过模拟测试；自动操作浏览器搜 WoS 在 ZCode 里还没有试过；在 Kimi Code 和 OpenCode 里还没有实际跑过。遇到问题欢迎提 Issue。
 
 ## 数据来源和参考文献
 

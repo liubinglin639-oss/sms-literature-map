@@ -97,19 +97,28 @@ def merge(d, a):
     for e in rec:
         if not e['id'] or e['id'] in seen: top += 1; new += 1; e['id'] = f'W{top:03d}'
         seen.add(e['id'])
-    T = collections.defaultdict(list)
-    for e in rec: T[tk(e['r']['Article Title'])].append(e['id'])
+    T = similar(rec)
     z = J.Lookup(P) if J.ready() else None
     if not z: print('没有期刊分区数据，分区和预警留空。需要就先运行 journals。')
     H = list(head or []); H += [k for k in S.BASE if k not in H]; wb = openpyxl.Workbook(); ws = wb.active; ws.title = '合并总表'; ws.append(EXTRA + H)
     for e in sorted(rec, key=lambda e: int(e['id'][1:])):
-        r = e['r']; same = [i for i in T[tk(r['Article Title'])] if i != e['id']]
+        r = e['r']; same = sorted(T[e['id']])
         ws.append([e['id'], status(P, e['id']), ', '.join(e['q']), ', '.join(e['db']), ', '.join(same) or None] + (z(r) if z else [None] * 5) + [clean(k, r.get(k), r) for k in H])
     w = {'Article Title': 70, 'Source Title': 40, 'Abstract': 60}; style(ws, [8, 12, 18, 18, 14, 10, 10, 10, 10, 24] + [w.get(k, 16) for k in H]); wb.save(os.path.join(d, MERGED))
     log(d, P, stat, len(rec)); save(d, P); print(f'合并后 {len(rec)} 条，其中新编号 {new} 条')
     for q, h, n in stat: print(' ', q['id'], q['name'], '命中', h, '新增', n)
     m = sum(not str(e['r'].get('Abstract') or '').strip() for e in rec)
     if m: print(f'注意：{m} 条没有摘要，筛选时要另查')
+    if T: print('注意：题名很像，可能是同一项工作的会议版、期刊版或预印本，请看摘要决定：', '；'.join(f'{a} 和 {b}' for a in sorted(T) for b in sorted(T[a]) if a < b))
+def similar(rec):
+    """题名用词重合四分之三以上的标为疑似重复，不自动合并。"""
+    T = collections.defaultdict(set); W = [(e['id'], set(re.findall(r'[a-z0-9]+|[一-龥]', str(e['r']['Article Title']).lower())) - {'a', 'an', 'the', 'of', 'for', 'and', 'in', 'to', 'on', 'with', 'using', 'based', 'by', 'from'}) for e in rec]
+    W = sorted((w for w in W if len(w[1]) >= 4), key=lambda w: len(w[1]))
+    for i, (a, x) in enumerate(W):
+        for b, y in W[i + 1:]:
+            if len(x) < .75 * len(y): break
+            if len(x & y) >= .75 * len(x | y): T[a].add(b); T[b].add(a)
+    return T
 def keys(r):
     k = []
     if r.get(UT): k.append('u' + str(r[UT]))
@@ -142,6 +151,7 @@ def log(d, P, stat, total):
     for q, h, _ in stat:
         o += [f"## {q['id']} {q['name']} · {S.DB[q['db']][1]}" + (f'（{h}）' if h is not None else '（未搜索）'), '']
         if q.get('query'): o += ['```text', q['query'], '```', '']
+        if q.get('title_query'): o += ['并且题名里要有：', '', '```text', q['title_query'], '```', '']
         if q.get('note'): o += [q['note'], '']
         for f in files_of(q): o += [f'导出表：`原始导出/{f}`', '']
     open(os.path.join(d, LOG), 'w', encoding='utf-8').write('\n'.join(o))
@@ -168,8 +178,9 @@ def check(d, a, quiet=False):
             if not isinstance(v, list) or not v: bad.append(f'{i} 的 {k} 应为非空列表')
             elif set(v) - set(K[k]) or len(v) != len(set(v)): bad.append(f'{i} 的 {k} 有未定义或重复的 key：{v}')
         if p.get('research') not in K['research']: bad.append(f"{i} 的 research 未定义：{p.get('research')}")
+    # 一篇都还没标为纳入时，不核对行业名
     have = {industry(p) for p in P['papers'].values() if p.get('status') == '纳入'}
-    for x in set(F.get('industries') or []) - have: bad.append(f'filters 里的行业“{x}”没有论文用到，检查写法。现有：{sorted(h for h in have if h)}')
+    for x in set(F.get('industries') or []) - have if have else []: bad.append(f'filters 里的行业“{x}”没有论文用到，检查写法。现有：{sorted(h for h in have if h)}')
     if (F.get('drop_zones') or F.get('drop_jcr') or F.get('drop_warning')) and not any(r.get('新锐2026') for r in R.values()): bad.append('要按分区或预警筛选，但总表没有期刊数据。先运行 journals 再运行 merge')
     c = collections.Counter(status(P, i) for i in R); print('筛选进度', dict(c)); D = {str(r.get('DOI') or '').lower(): r for r in R.values()}
     if c['未判定']: print(f"注意：还有 {c['未判定']} 条未判定，此时出的图不完整")

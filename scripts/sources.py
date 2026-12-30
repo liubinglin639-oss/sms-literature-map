@@ -14,9 +14,18 @@ def ors(ts):
     s = list(dict.fromkeys(q(t) for t in ts if t.strip())); return '(' + ' OR '.join(s) + ')'
 REVIEW = ['review', 'survey', 'overview', 'systematic mapping', 'state of the art']
 
+def split(obj):
+    """只有一个行业时，把对象词按顺序每 4 个拆成一组，避免检索组太少。想自己分就把 objects 写成“行业/子类”。"""
+    if len(obj) > 1: return obj
+    k, v = next(iter(obj.items())) if obj else ('', [])
+    if len(v) <= 4: return obj
+    c = [v[i:i + 4] for i in range(0, len(v), 4)]
+    if len(c[-1]) == 1: c[-2] += c.pop()
+    return {f'{k} {i}': x for i, x in enumerate(c, 1)}
+
 def groups(C):
     """概念表 -> [(名称, 类型, 参数)]。每个行业单独一组，再加五种跨行业的组。"""
-    obj = C['objects']; allo = [t for v in obj.values() for t in v]; A, R, M = C.get('actions', []), C.get('results', []), C.get('methods', [])
+    obj = split(C['objects']); allo = [t for v in obj.values() for t in v]; A, R, M = C.get('actions', []), C.get('results', []), C.get('methods', [])
     if not allo or not A: raise SystemExit('错误：concepts 里至少要有 objects 和 actions')
     g = [(f'行业 {k}', 'near', (v, A, 10, [])) for k, v in obj.items() if v] if len(obj) > 1 else []
     if R: g.append(('严格 对象+动作+结果', 'near', (allo, A, 10, R)))
@@ -45,8 +54,12 @@ def openalex(kind, p, ex):   # 没有跨组的 NEAR，改为同时出现在题�
     p = [oat(x) if isinstance(x, list) else x for x in p]; ex = oat(ex)
     if kind == 'near': s = ' AND '.join(ors(x) for x in (p[0], p[1], p[3]) if x)
     elif kind == 'title': s = f'{ors(p[0])} AND {ors(p[1])}'
-    else: s = f'{ors(p[0])} AND {ors(p[1])} AND {ors(REVIEW)}'
+    else: s = f'{ors(p[0])} AND {ors(p[1])}'   # 综述词另外限定在题名里，见 plan
     return s + (f' NOT {ors(ex)}' if ex else '')
+def openalex_groups(C):
+    """OpenAlex 没有邻近检索：行业组也要求有结果词，不再单设严格、放宽、结果词三组，否则噪声太多。"""
+    R = C.get('results', []); G = groups(C); near = [g for g in G if g[0].startswith('行业')]
+    return [(n, k, (p[0], p[1], p[2], R)) for n, k, p in near] + [g for g in G if g[1] != 'near' or not near and g[0][:2] in ('严格', '对象')]
 def ieee(C):
     """IEEE 每条最多 25 个词（短语按单词数算）、10 个通配符，所以拆成多条短的。"""
     words = lambda t: len(re.split(r'[\s\-]+', t.strip())); A, n, stars = [], 0, 0
@@ -69,13 +82,14 @@ def plan(P):
     have = {(x.get('db'), x['query']) for x in keep}; used = {x['id'] for x in keep}; out = []
     for db in P.get('sources', ['wos']):
         if db in ('scholar', 'cnki', 'other'): continue
-        items = [(n, s) for n, s in ieee(C)] if db == 'ieee' else [(n, {'wos': wos, 'scopus': scopus, 'openalex': openalex}[db](k, p, ex)) for n, k, p in groups(C) if db != 'openalex' or n[:2] not in ('放宽', '结果')]   # OpenAlex 没有邻近检索，这两组会有几千条噪声
+        if db == 'ieee': items = ieee(C)
+        else: items = [(n, {'wos': wos, 'scopus': scopus, 'openalex': openalex}[db](k, p, ex)) for n, k, p in (openalex_groups(C) if db == 'openalex' else groups(C))]
         i = 0
         for n, s in items:
             if (db, s) in have: continue
             i += 1
             while f'{DB[db][0]}{i}' in used: i += 1
-            used.add(f'{DB[db][0]}{i}'); out.append({'id': f'{DB[db][0]}{i}', 'db': db, 'name': n, 'query': s, 'auto': True, 'field': 'title' if n == '题名补检' else 'tiab', 'hits': None, 'file': ''})
+            used.add(f'{DB[db][0]}{i}'); out.append({'id': f'{DB[db][0]}{i}', 'db': db, 'name': n, 'query': s, 'auto': True, 'field': 'title' if n == '题名补检' else 'tiab', **({'title_query': ors(REVIEW)} if db == 'openalex' and n == '综述' else {}), 'hits': None, 'file': ''})
     P['queries'] = keep + out; return out
 
 # ================= OpenAlex
@@ -104,6 +118,7 @@ def oa_row(w):
 def oa_search(x, cap, years=None):
     key = oa_key(); f = 'search.title.exact' if x.get('field') == 'title' else 'search.title_and_abstract.exact'
     pr = {f: x['query'], 'per_page': 100, 'select': 'id,doi,title,publication_year,type,primary_location,authorships,abstract_inverted_index,keywords'}
+    if x.get('title_query'): pr['search.title.exact'] = x['title_query']
     if key: pr.update(api_key=key, cursor='*')
     if years and any(years): pr['filter'] = f"publication_year:{years[0] or ''}-{years[1] or ''}"
     got, total, skip = [], None, {'software', 'dataset', 'paratext', 'peer-review', 'erratum', 'retraction', 'supplementary-materials'}
