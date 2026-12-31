@@ -362,7 +362,7 @@ python scripts/sms.py build 我的项目 --style A,B
 - 检索式不能保证搜全。用种子论文检验，再做引文追溯。
 - 图上的空格只说明"这批检索结果里没有"，不等于研究空白。
 - 分区和预警数据是转载的，只用于初筛。投稿、结题和评奖以学校图书馆和官方查询为准。
-- 已跑通的流程：Web of Science 用一个真实项目搜过 11 条检索式，669 条记录从合并、去重、筛选到出图全部完成；IEEE Xplore 在 ZCode（Windows）里用 Playwright 自动检索和导出，50 条记录一直做到出图；OpenAlex 在 ZCode 里从写检索式做到出图。遇到问题欢迎提 Issue。
+- 已跑通的流程：Web of Science 用一个真实项目搜过 11 条检索式，669 条记录从合并、去重、筛选到出图全部完成，自动生成的 10 条检索式也在网站上逐条搜过，全部可用；IEEE Xplore 在 ZCode（Windows）里用 Playwright 自动检索和导出，50 条记录一直做到出图；OpenAlex 在 ZCode 里从写检索式做到出图。遇到问题欢迎提 Issue。
 
 ## 数据来源和参考文献
 

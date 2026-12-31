@@ -38,13 +38,13 @@ def groups(C):
 def wos(kind, p, ex):
     if kind == 'near': s = f'TS=({ors(p[0])} NEAR/{p[2]} {ors(p[1])})' + (f' AND TS={ors(p[3])}' if p[3] else '')
     elif kind == 'title': s = f'TI={ors(p[0])} AND TI={ors(p[1])}'
-    else: s = f'TS={ors(p[0])} AND TS={ors(p[1])} AND (DT=(Review) OR TI={ors(REVIEW)})'
+    else: s = f'(TS=({ors(p[0])} NEAR/10 {ors(p[1])}) OR TI={ors(p[0])}) AND (DT=(Review) OR TI={ors(REVIEW)})'
     return s + (f' NOT TS={ors(ex)}' if ex else '')
 def scopus(kind, p, ex):
     K = 'TITLE-ABS-KEY'
     if kind == 'near': s = f'{K}({ors(p[0])} W/{p[2]} {ors(p[1])})' + (f' AND {K}{ors(p[3])}' if p[3] else '')
     elif kind == 'title': s = f'TITLE{ors(p[0])} AND TITLE{ors(p[1])}'
-    else: s = f'{K}{ors(p[0])} AND {K}{ors(p[1])} AND (DOCTYPE(re) OR TITLE{ors(REVIEW)})'
+    else: s = f'({K}({ors(p[0])} W/10 {ors(p[1])}) OR TITLE{ors(p[0])}) AND (DOCTYPE(re) OR TITLE{ors(REVIEW)})'
     return s + (f' AND NOT {K}{ors(ex)}' if ex else '')
 def oat(ts):   # 通配符前的那个词至少 3 个字符，P&ID* 这类改成单复数两种写法
     o = []

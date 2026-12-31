@@ -28,7 +28,7 @@
 ## Web of Science
 
 1. 打开 `https://www.webofscience.com/wos/woscc/advanced-search`，等页面完全加载再输入，否则会丢字。贴进去后读一遍。
-2. 搜索，记下条数填进 `hits`。报语法错误就改好重跑，只记录成功的那条。
+2. 搜索，记下条数填进 `hits`。报语法错误就改好重跑，只记录成功的那条。只想先看各组条数，点 Search 按钮左边的小箭头选 Add to history，条数会列在页面下方，不离开检索页。
 3. Export → Excel → Records from 1 to 末条 → Record Content 选 Full Record。超过页面提示的单次上限就分批，用 `files` 列表。
 4. 文件叫 `savedrecs.xls`，在浏览器设置的下载目录，不一定是系统的 Downloads。
 5. 记下页面 Editions 里可用的索引，写进 `limits`。没有 CPCI 就说明会议论文不全。
