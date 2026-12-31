@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys
 import sources as S, journals as J, chart
 UT = S.UT
 MERGED, LOG, LIST, CODE = '合并去重总表.xlsx', '检索关键词.md', '筛选清单.xlsx', 'SMS标注表.xlsx'
-EXTRA = ['编号', '筛选结果', '检索来源', '数据库', '疑似重复'] + J.COLS
+EXTRA = ['编号', '筛选结果', '判定依据', '检索来源', '数据库', '疑似重复'] + J.COLS
 STATUS = ('纳入', '看全文再定', '未纳入')
 
 def die(m): sys.exit('错误：' + m)
@@ -102,9 +102,9 @@ def merge(d, a):
     if not z: print('没有期刊分区数据，分区和预警留空。需要就先运行 journals。')
     H = list(head or []); H += [k for k in S.BASE if k not in H]; wb = openpyxl.Workbook(); ws = wb.active; ws.title = '合并总表'; ws.append(EXTRA + H)
     for e in sorted(rec, key=lambda e: int(e['id'][1:])):
-        r = e['r']; same = sorted(T[e['id']])
-        ws.append([e['id'], status(P, e['id']), ', '.join(e['q']), ', '.join(e['db']), ', '.join(same) or None] + (z(r) if z else [None] * 5) + [clean(k, r.get(k), r) for k in H])
-    w = {'Article Title': 70, 'Source Title': 40, 'Abstract': 60}; style(ws, [8, 12, 18, 18, 14, 10, 10, 10, 10, 24] + [w.get(k, 16) for k in H]); wb.save(os.path.join(d, MERGED))
+        r = e['r']; same = sorted(T.get(e['id'], ()))
+        ws.append([e['id'], status(P, e['id']), P['papers'].get(e['id'], {}).get('reason'), ', '.join(e['q']), ', '.join(e['db']), ', '.join(same) or None] + (z(r) if z else [None] * 5) + [clean(k, r.get(k), r) for k in H])
+    w = {'Article Title': 70, 'Source Title': 40, 'Abstract': 60}; style(ws, [8, 12, 44, 18, 18, 14, 10, 10, 10, 10, 24] + [w.get(k, 16) for k in H]); wb.save(os.path.join(d, MERGED))
     log(d, P, stat, len(rec)); save(d, P); print(f'合并后 {len(rec)} 条，其中新编号 {new} 条')
     for q, h, n in stat: print(' ', q['id'], q['name'], '命中', h, '新增', n)
     m = sum(not str(e['r'].get('Abstract') or '').strip() for e in rec)
@@ -246,7 +246,11 @@ def build(d, a):
     src = collections.Counter(x for r in R.values() for x in str(r['检索来源']).split(', '))
     for q in P['queries']: q['_n'] = src[q['id']]
     p = old_path(d); wb = openpyxl.load_workbook(p); ws = wb.active
-    for r in ws.iter_rows(min_row=2, max_col=2): r[1].value = status(P, r[0].value) + (f'，因{out[r[0].value][0]}去掉' if r[0].value in out else '')
+    c = {x.value: x.column for x in ws[1]}   # 按表头找列，旧版总表没有“判定依据”列
+    if '判定依据' not in c: print('总表是旧版格式，没有“判定依据”列。重新运行 merge 和 build 就会加上。')
+    for k in range(2, ws.max_row + 1):
+        i = ws.cell(k, c['编号']).value; ws.cell(k, c['筛选结果']).value = status(P, i) + (f'，因{out[i][0]}去掉' if i in out else '')
+        if '判定依据' in c: ws.cell(k, c['判定依据']).value = P['papers'].get(i, {}).get('reason')
     wb.save(p); tables(d, P, R, out); chart.draw(d, P, a.style.split(','), a.lang.split(','))
     x, y, n = chart.count(P); print(f'符合纳入标准 {len(inc)} 篇，筛选条件去掉 {len(out)} 篇 {dict(collections.Counter(v[0] for v in out.values()))}，入图 {n} 篇。左侧气泡合计 {sum(x.values())}，右侧 {sum(y.values())}')
     for f in P['focus']: print(' ', f['zh'], [x[f['key'], c['key']] for c in P['contribution']], '|', [y[f['key'], r['key']] for r in P['research']])

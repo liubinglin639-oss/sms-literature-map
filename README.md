@@ -56,6 +56,17 @@ AI 负责写词表、读摘要和归类；去重、匹配分区、计数和画�
 
 ## 安装
 
+### 0. 新电脑先装 git 和 Python
+
+已经有的跳过。Windows PowerShell：
+
+```powershell
+winget install -e --id Git.Git
+winget install -e --id Python.Python.3.12
+```
+
+装完重开终端和 AI 客户端，再运行 `git --version` 和 `python --version`，两条都显示版本号才算装好。如果输入 `python` 弹出微软商店，说明 Python 还没装好。
+
 ### 1. 放进技能目录
 
 这是一个 [Agent Skills](https://agentskills.io) 格式的技能，能读文件、能运行命令的 AI 客户端基本都能用。
@@ -156,7 +167,25 @@ Google Scholar 只适合补漏，不要单独用。本技能不自动抓取它�
 WoS、IEEE Xplore 和 Scopus 要在你登录过的浏览器里搜。三种办法，选一种：
 
 1. **用现成的浏览器扩展。** Claude 和 ChatGPT 有自己的；Kimi 有 [Kimi 浏览器扩展](https://www.kimi.com/help/kimi-browser-extension/kimi-browser-extension-introduction)（原名 Kimi WebBridge），也能给其他本地助手用。
-2. **接 Playwright MCP。** 适合 ZCode、OpenCode 等支持 MCP 的客户端。先装 Node.js 和 [Playwright 浏览器扩展](https://playwright.dev/mcp/configuration/browser-extension)，再加入这段配置。各客户端的字段名略有差别，以它的文档为准。
+2. **接 Playwright MCP。** 适合 ZCode、OpenCode 等支持 MCP 的客户端。先装 Node.js 和 [Playwright 浏览器扩展](https://playwright.dev/mcp/configuration/browser-extension)，再加入配置，然后重启客户端。
+
+   ZCode 写在用户级的 `~/.zcode/cli/config.json`，文件里已有的内容要保留。Windows 这样写，macOS 和 Linux 把 `command` 改成 `npx`，去掉 `/c` 和 `npx` 两个参数：
+
+   ```json
+   {
+     "mcp": {
+       "servers": {
+         "playwright": {
+           "command": "cmd",
+           "args": ["/c", "npx", "-y", "@playwright/mcp@latest", "--extension"],
+           "env": {}
+         }
+       }
+     }
+   }
+   ```
+
+   其他客户端多用下面这种写法，字段名以它的文档为准：
 
    ```json
    {
@@ -250,7 +279,7 @@ OpenAlex 没有对应的邻近检索，改成"同时出现在题名或摘要"，
 ├── project.json              全部设置、检索式和标注，补搜时接着用
 ├── 检索关键词.md              词表和每组检索式，带命中数和新增数
 ├── 原始导出/                  每组检索导出的原始表
-├── 合并去重总表.xlsx          全部论文，标明来源、分区、预警、筛选结果
+├── 合并去重总表.xlsx          全部论文，标明来源、分区、预警、筛选结果和判定依据
 ├── 筛选清单.xlsx              筛选流程、入图的、被去掉的、要看全文的
 ├── SMS标注表.xlsx             逐篇归类、气泡计数、分类定义
 ├── SMS气泡图-A-英文.png/.svg
@@ -333,7 +362,7 @@ python scripts/sms.py build 我的项目 --style A,B
 - 检索式不能保证搜全。用种子论文检验，再做引文追溯。
 - 图上的空格只说明"这批检索结果里没有"，不等于研究空白。
 - 分区和预警数据是转载的，只用于初筛。投稿、结题和评奖以学校图书馆和官方查询为准。
-- 目前的测试情况：合并、去重、筛选、计数和出图用一个真实项目完整验证过；在 ZCode（Windows）里用 OpenAlex 从写检索式到出图跑通过一个小题目，每组只取 20 条；用密钥翻页取更多条只做过模拟测试；自动操作浏览器搜 WoS 在 ZCode 里还没有试过；在 Kimi Code 和 OpenCode 里还没有实际跑过。遇到问题欢迎提 Issue。
+- 已跑通的流程：Web of Science 用一个真实项目搜过 11 条检索式，669 条记录从合并、去重、筛选到出图全部完成；IEEE Xplore 在 ZCode（Windows）里用 Playwright 自动检索和导出，50 条记录一直做到出图；OpenAlex 在 ZCode 里从写检索式做到出图。遇到问题欢迎提 Issue。
 
 ## 数据来源和参考文献
 

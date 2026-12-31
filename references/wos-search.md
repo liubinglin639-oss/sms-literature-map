@@ -11,7 +11,15 @@
 {"mcpServers": {"playwright": {"command": "npx", "args": ["@playwright/mcp@latest", "--extension"]}}}
 ```
 
-   需要 Node.js。不同客户端的配置字段略有差别，以它的文档为准。
+   ZCode 的写法不同。写进用户级的 `~/.zcode/cli/config.json`，已有内容要合并，不要覆盖。也可以放工作区的 `.zcode/config.json`，但没选文件夹就新开的对话会用临时工作区，读不到它。Windows 上这样写：
+
+```json
+{"mcp": {"servers": {"playwright": {"command": "cmd", "args": ["/c", "npx", "-y", "@playwright/mcp@latest", "--extension"], "env": {}}}}}
+```
+
+   macOS 和 Linux 把 `command` 写成 `npx`，去掉 `/c` 和 `npx` 两个参数。需要 Node.js 20 以上，改完重启客户端。其他客户端以它的文档为准。
+
+   重启后先看工具列表里有没有 `browser_navigate`、`browser_tabs` 这类 playwright 工具，没有就是没加载。ZCode 自带的浏览器控制是另一套，用的扩展也不同，它报“没有连接的 Chrome 扩展”不代表 Playwright 有问题。第一次连接时 Chrome 会弹窗，请用户点允许；报 WebSocket error 多半是旧的连接页，重新调用一次。
 
 3. **都没有**：把 `检索关键词.md` 给用户，附上下面对应数据库的步骤，请他手动导出后放进 `原始导出/`。最稳，也不花多少时间。
 
@@ -29,7 +37,12 @@
 
 ## IEEE Xplore
 
-`https://ieeexplore.ieee.org/search/advanced/command`，贴检索式，搜索后 Export → Results → CSV。
+`https://ieeexplore.ieee.org/search/advanced/command`，贴检索式，左侧限定年份后导出，两种方式选一种：
+
+- 不登录：每页勾 Select All on Page，Export → Citations，格式选 RIS，内容选 Citation and Abstract，点 Download。一页存一个文件，都写进这组的 `files`。
+- 登录了 IEEE 个人账号：Export → Results → CSV。
+
+自动操作时注意：检索框按回车不提交，要点 Search 按钮；导出窗口每次打开都会恢复成 Plain Text 和 Citation Only，每页都要重选；翻页后勾选不累积，要一页一页导；下载后窗口不会自己关，先点 Cancel 再翻页。导完核对各文件条数之和等于页面总条数。
 
 ## Scopus
 
